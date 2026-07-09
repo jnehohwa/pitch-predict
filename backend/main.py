@@ -1,23 +1,32 @@
 """PitchPredict web API.
 
 Fits the model once at startup (same math as pitchpredict.ipynb Steps 2 and 6), then serves
-three read endpoints for the web app: group standings, the full match list, and the knockout
-bracket (real results where decided, model win-probabilities where not).
+five read endpoints for the web app: group standings, teams, the full match list, the
+knockout bracket (real results where decided, model win-probabilities where not), and a
+backtest/analysis summary.
 """
+import asyncio
+import urllib.request
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 import model as m
 
+DATA_URL = "https://raw.githubusercontent.com/martj42/international_results/master/results.csv"
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "results.csv"
 N_CHAMPION_SIMS = 20000
 
-state = {}
+state = {"ready": False}
+
+
+def ensure_ready():
+    if not state.get("ready"):
+        raise HTTPException(status_code=503, detail="Model is still fitting, try again shortly")
 
 
 def outcome_label(home_score, away_score):
@@ -83,7 +92,17 @@ def compute_backtest(matches):
     }
 
 
+def download_results_csv_if_missing():
+    if DATA_PATH.exists():
+        return
+    print(f"[startup] {DATA_PATH} not found, downloading from {DATA_URL} ...")
+    DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
+    urllib.request.urlretrieve(DATA_URL, DATA_PATH)
+    print("[startup] download complete")
+
+
 def load_and_fit():
+    download_results_csv_if_missing()
     print(f"[startup] loading {DATA_PATH} ...")
     matches = pd.read_csv(DATA_PATH, parse_dates=["date"])
     matches = matches.dropna(subset=["home_score", "away_score"]).sort_values("date").reset_index(drop=True)
@@ -115,6 +134,7 @@ def load_and_fit():
         "ratings": ratings, "intercept": intercept, "home_adv": home_adv, "rho": rho,
         "wc_all": wc_all, "group_stage": group_stage, "knockout": knockout,
         "groups": groups, "champion_odds": champion_odds, "backtest": backtest,
+        "ready": True,
     })
 
 
@@ -158,7 +178,11 @@ def compute_champion_odds(ratings, intercept, home_adv, rho, knockout):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    load_and_fit()
+    # Run the fit in the background instead of blocking startup: on a slow or
+    # resource-constrained host, the fit can take minutes, and a platform's health check
+    # needs a response well before that or the deploy gets marked as failed.
+    loop = asyncio.get_running_loop()
+    loop.run_in_executor(None, load_and_fit)
     yield
 
 
@@ -169,6 +193,11 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["*"],
 )
+
+
+@app.get("/")
+def health():
+    return {"status": "ready" if state.get("ready") else "starting"}
 
 
 def compute_group_records(group_stage, groups):
@@ -253,6 +282,7 @@ def compute_team_status(knockout, all_teams):
 
 @app.get("/api/standings")
 def get_standings():
+    ensure_ready()
     group_stage = state["group_stage"]
     groups = state["groups"]
     records = compute_group_records(group_stage, groups)
@@ -269,6 +299,7 @@ def get_standings():
 
 @app.get("/api/teams")
 def get_teams():
+    ensure_ready()
     ratings, intercept = state["ratings"], state["intercept"]
     group_stage, groups, knockout = state["group_stage"], state["groups"], state["knockout"]
 
@@ -300,6 +331,7 @@ def get_teams():
 
 @app.get("/api/matches")
 def get_matches():
+    ensure_ready()
     wc_all = state["wc_all"]
     round_boundaries = [
         (72, "Group Stage"), (16, "Round of 32"), (8, "Round of 16"),
@@ -331,6 +363,7 @@ def get_matches():
 
 @app.get("/api/bracket")
 def get_bracket():
+    ensure_ready()
     ratings, intercept, home_adv, rho = state["ratings"], state["intercept"], state["home_adv"], state["rho"]
     knockout = state["knockout"]
 
@@ -420,6 +453,7 @@ def get_bracket():
 
 @app.get("/api/analysis")
 def get_analysis():
+    ensure_ready()
     ratings, intercept = state["ratings"], state["intercept"]
     groups = state["groups"]
 
