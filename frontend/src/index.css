@@ -1,0 +1,387 @@
+:root {
+  --bg: #0a0a0a;
+  --bg-card: #131313;
+  --border: #262626;
+  --text: #ededed;
+  --text-muted: #8a8a8a;
+  --accent: #34c77b;
+  --accent-dim: rgba(52, 199, 123, 0.15);
+  --danger: #e05a5a;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1, h2, h3 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.app-shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px 64px;
+}
+
+.top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
+}
+
+.brand {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.nav-links {
+  display: flex;
+  gap: 24px;
+  font-size: 0.92rem;
+}
+
+.nav-links button {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+  padding: 6px 2px;
+}
+
+.nav-links button.active {
+  color: var(--text);
+  border-bottom: 2px solid var(--accent);
+}
+
+.nav-links button:disabled {
+  color: #4a4a4a;
+  cursor: default;
+}
+
+.page-title {
+  font-size: 2rem;
+  margin: 0 0 8px;
+}
+
+.page-subtitle {
+  color: var(--text-muted);
+  margin: 0 0 32px;
+  font-size: 0.95rem;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.state-message {
+  color: var(--text-muted);
+  padding: 48px 0;
+  text-align: center;
+}
+
+.state-message.error {
+  color: var(--danger);
+}
+
+/* Standings */
+.standings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.group-card {
+  padding: 16px 18px;
+}
+
+.group-card h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.standings-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.standings-table th {
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 500;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.standings-table td {
+  padding: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.standings-table td.num, .standings-table th.num {
+  text-align: center;
+}
+
+.standings-table tr.qualifies td {
+  color: var(--text);
+}
+
+.standings-table tr.qualifies td:first-child {
+  border-left: 2px solid var(--accent);
+  padding-left: 4px;
+}
+
+.standings-table tr:not(.qualifies) {
+  color: var(--text-muted);
+}
+
+.standings-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Matches */
+.round-group {
+  margin-bottom: 32px;
+}
+
+.round-group h3 {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 12px;
+}
+
+.match-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.match-card {
+  padding: 14px 16px;
+  font-size: 0.9rem;
+}
+
+.match-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.match-row .score {
+  font-weight: 600;
+  min-width: 24px;
+  text-align: right;
+}
+
+.match-row.winner {
+  color: var(--accent);
+}
+
+.match-meta {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Bracket */
+.bracket-columns {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 16px;
+}
+
+.bracket-column {
+  min-width: 220px;
+  flex: 1;
+}
+
+.bracket-column h3 {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 12px;
+}
+
+.bracket-match {
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 0.85rem;
+}
+
+.bracket-side {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+}
+
+.bracket-side .value {
+  font-weight: 600;
+}
+
+.bracket-side.favorite .value {
+  color: var(--accent);
+}
+
+.prob-bar {
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.prob-bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.champion-odds {
+  margin-top: 40px;
+}
+
+.champion-odds h3 {
+  font-size: 1.1rem;
+  margin: 0 0 16px;
+}
+
+.odds-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+}
+
+.odds-row .team-name {
+  width: 130px;
+  flex-shrink: 0;
+}
+
+.odds-row .bar-track {
+  flex: 1;
+  height: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.odds-row .bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.odds-row .pct {
+  width: 48px;
+  text-align: right;
+  color: var(--text-muted);
+}
+
+.assumptions {
+  margin-top: 40px;
+  padding: 16px 20px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.assumptions ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.assumptions li {
+  margin-bottom: 6px;
+}
+
+/* Teams */
+.teams-table-wrap {
+  overflow-x: auto;
+}
+
+.teams-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.teams-table th {
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 500;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.teams-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.teams-table th.num, .teams-table td.num {
+  text-align: center;
+}
+
+.teams-table tr.eliminated {
+  color: var(--text-muted);
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  border: 1px solid var(--border);
+}
+
+.status-badge.alive {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 0 16px 48px;
+  }
+  .nav-links {
+    gap: 14px;
+    font-size: 0.82rem;
+  }
+  .odds-row .team-name {
+    width: 90px;
+  }
+}

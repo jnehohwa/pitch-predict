@@ -12,8 +12,9 @@ A Poisson-goals football prediction model, built from real international match h
 6. Reconstructs the real 2026 World Cup groups and knockout bracket directly from the data (no hardcoded fixtures), then runs a Monte Carlo simulation: thousands of randomly-simulated re-runs of the tournament to get each team's probability of advancing or winning it all — validated retrospectively against the real group-stage outcome, then projected live from the current point in the bracket.
 7. Pulls real shot-by-shot data (via StatsBomb's free open data) for the 2022 World Cup, computes actual expected-goals (xG) per team per match, and builds a goals-vs-xG "finishing luck" table. Fits a second, xG-based rating model and checks whether shot-quality data actually beats plain goals at predicting the knockout stage — honestly, on a small sample.
 8. Builds a leakage-free feature set (Elo ratings, rolling form, head-to-head history, rest days) and fits an XGBoost classifier, backtested on the exact same held-out matches as the Poisson model, to honestly test whether machine learning actually beats the simple, explainable model here.
+9. Serves all of the above through a small web app — a FastAPI backend (`backend/`) that fits the model (plus a second held-out backtest fit) once at startup and exposes it over five endpoints, and a React frontend (`frontend/`) with Standings, Bracket, Matches, Teams, and Analysis pages in a dark, minimal visual style.
 
-## Running it
+## Running the notebook
 
 ```bash
 pip install -r requirements.txt
@@ -25,6 +26,32 @@ Run all cells top to bottom. Two things download data on first run and are cache
 - `data/wc2022_events/` — StatsBomb's 2022 World Cup shot data (~200MB across 64 matches, fetched with a modest thread pool and automatic retry/backoff on rate-limiting — can take several minutes the first time). Once fetched, it's distilled into a small `data/wc2022_team_match_stats.csv` and the raw event files aren't touched again.
 
 The three Poisson regression fits (main ratings, backtest ratings, pre-tournament ratings) are also slow the first time — each can take anywhere from under a minute to several minutes depending on machine load, since each fits ~500 parameters over ~95k rows.
+
+## Running the web app
+
+Two processes, in separate terminals:
+
+```bash
+# Backend — fits the model once on startup (~30-90s), then serves the API on :8010
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8010
+
+# Frontend — Vite dev server on :5173, proxies /api/* to the backend above
+cd frontend
+npm install
+npm run dev
+```
+
+Open the frontend URL Vite prints (typically `http://localhost:5173`). Five pages: Standings,
+Bracket, Matches, Teams, and Analysis. The Bracket page's percentages come straight from the
+same Poisson + Dixon-Coles model as the notebook, plus a Monte Carlo "who wins it all"
+projection reusing the notebook's Step 7 simulation logic; Analysis reruns the notebook's
+Step 5/6 held-out backtest live (a second model fit on data before a 2-year-old cutoff) so the
+accuracy/Brier numbers shown are always current, not a stale snapshot. `backend/model.py` is a
+cleaned-up port of the notebook's core logic — kept separate from `build_notebook.py` on
+purpose so the notebook stays a single, self-contained file a beginner can run top to bottom
+without any other project files.
 
 ## Scope
 
